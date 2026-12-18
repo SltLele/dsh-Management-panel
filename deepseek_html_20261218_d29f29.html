@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSH 远程控制面板</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 16px; background: #0f1115; color: #e6e6e6; }
+  h1 { font-size: 20px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+  input { padding: 8px; border-radius: 6px; border: 1px solid #333; background: #1a1d24; color: #eee; flex: 1; min-width: 200px; }
+  button { padding: 8px 14px; border-radius: 6px; border: 0; background: #3b82f6; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.danger { background: #ef4444; }
+  .card { border: 1px solid #2a2e37; border-radius: 10px; padding: 14px; margin: 10px 0; background: #161a21; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .meta { font-size: 13px; color: #9aa4b2; margin: 2px 0; }
+  .online { color: #22c55e; }
+  .offline { color: #ef4444; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .msg { font-size: 13px; color: #f59e0b; margin-top: 8px; }
+  #status { font-size: 13px; color: #9aa4b2; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>DSH 远程控制面板</h1>
+<div class="row">
+  <input id="key" placeholder="ADMIN_KEY">
+  <button onclick="saveKey()">保存 Key</button>
+  <button onclick="loadDevices()">刷新设备</button>
+</div>
+<div id="status"></div>
+<div id="devices"></div>
+
+<script>
+const API = 'https://api.dsh.lelegame.dpdns.org';
+const DEFAULT_KEY = 'admin-c94e7b2f6a1d8530e7c2f9a4b6d13e80';
+let adminKey = localStorage.getItem('dsh_admin_key') || DEFAULT_KEY;
+document.getElementById('key').value = adminKey;
+
+function saveKey() {
+  adminKey = document.getElementById('key').value.trim();
+  localStorage.setItem('dsh_admin_key', adminKey);
+  loadDevices();
+}
+
+function fmtTime(ts) {
+  if (!ts) return '从未';
+  const d = new Date(ts * 1000);
+  const diff = Date.now() - d.getTime();
+  if (diff < 60000) return Math.floor(diff/1000) + ' 秒前';
+  if (diff < 3600000) return Math.floor(diff/60000) + ' 分钟前';
+  if (diff < 86400000) return Math.floor(diff/3600000) + ' 小时前';
+  return d.toLocaleString('zh-CN');
+}
+
+function isOnline(ts) {
+  return ts && (Date.now() - ts * 1000) < 90000;
+}
+
+async function loadDevices() {
+  const st = document.getElementById('status');
+  st.textContent = '正在加载设备…';
+  try {
+    const res = await fetch(API + '/api/devices', {
+      headers: { 'Authorization': 'Bearer ' + adminKey }
+    });
+    const data = await res.json();
+    if (!res.ok) { st.textContent = '加载失败：' + (data.error || res.status); return; }
+    st.textContent = '共 ' + data.devices.length + ' 台设备';
+    renderDevices(data.devices);
+  } catch (e) {
+    st.textContent = '网络错误：' + e;
+  }
+}
+
+function renderDevices(devices) {
+  const box = document.getElementById('devices');
+  box.innerHTML = '';
+  if (!devices.length) {
+    box.innerHTML = '<div class="card">还没有设备注册。等插件启动后会自动出现在这里。</div>';
+    return;
+  }
+  for (const d of devices) {
+    const online = isOnline(d.last_seen_at);
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <h3>${escapeHtml(d.name || '未命名')} <span class="${online ? 'online' : 'offline'}">${online ? '● 在线' : '○ 离线'}</span></h3>
+      <div class="meta">编号：<code>${escapeHtml(d.id)}</code></div>
+      <div class="meta">平台：${escapeHtml(d.platform || '未知')} · 插件版本：${escapeHtml(d.plugin_version || '未知')}</div>
+      <div class="meta">最后心跳：${fmtTime(d.last_seen_at)}</div>
+      <div class="actions">
+        <button onclick="sendCmd('${d.id}','ping',{})">Ping</button>
+        <button onclick="sendCmd('${d.id}','get_status',{})">获取状态</button>
+        <button class="danger" onclick="archiveSession('${d.id}')">归档最新会话</button>
+      </div>
+      <div class="msg" id="msg-${d.id}"></div>
+    `;
+    box.appendChild(el);
+  }
+}
+
+function archiveSession(deviceId) {
+  if (!confirm('确认让这台电脑归档它的最新会话？')) return;
+  sendCmd(deviceId, 'archive_session', { latest: true });
+}
+
+async function sendCmd(deviceId, action, payload) {
+  const msg = document.getElementById('msg-' + deviceId);
+  msg.textContent = '正在下发 ' + action + '…';
+  try {
+    const res = await fetch(API + '/api/control', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + adminKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId, action, payload })
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = '下发失败：' + (data.error || res.status); return; }
+    msg.textContent = '已下发（指令 ID ' + data.id + '），等插件执行。';
+  } catch (e) {
+    msg.textContent = '网络错误：' + e;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+loadDevices();
+</script>
+</body>
+</html>
