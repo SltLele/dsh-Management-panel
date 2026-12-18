@@ -33,7 +33,7 @@ button.danger{background:#ef4444}
 <div id="devices"></div>
 <script>
 var API='https://api.dsh.lelegame.dpdns.org';
-var DEFAULT_KEY='admin-c94e7b2f6a1d8530e7c2f9a4b6d13e80';
+var DEFAULT_KEY='请输入管理密钥';
 var adminKey=localStorage.getItem('dsh_admin_key')||DEFAULT_KEY;
 document.getElementById('key').value=adminKey;
 function saveKey(){adminKey=document.getElementById('key').value.trim();localStorage.setItem('dsh_admin_key',adminKey);loadDevices()}
