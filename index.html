@@ -1,31 +1,31 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
+<meta charet="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DSH 远程控制面板</title>
-<style>
-  * { box-sizing: border-box; }
+<tyle>
+  * { box-izing: border-box; }
   body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 16px; background: #0f1115; color: #e6e6e6; }
-  h1 { font-size: 20px; }
-  .row { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+  h1 { font-ize: 20px; }
+  .row { diplay: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
   input { padding: 8px; border-radius: 6px; border: 1px solid #333; background: #1a1d24; color: #eee; flex: 1; min-width: 200px; }
   button { padding: 8px 14px; border-radius: 6px; border: 0; background: #3b82f6; color: #fff; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
   button.danger { background: #ef4444; }
   .card { border: 1px solid #2a2e37; border-radius: 10px; padding: 14px; margin: 10px 0; background: #161a21; }
   .card h3 { margin: 0 0 6px; font-size: 16px; }
-  .meta { font-size: 13px; color: #9aa4b2; margin: 2px 0; }
+  .meta { font-ize: 13px; color: #9aa4b2; margin: 2px 0; }
   .online { color: #22c55e; }
   .offline { color: #ef4444; }
-  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .msg { font-size: 13px; color: #f59e0b; margin-top: 8px; }
+  .action { diplay: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .mg { font-ize: 13px; color: #f59e0b; margin-top: 8px; }
   #status { font-size: 13px; color: #9aa4b2; margin: 8px 0; }
-</style>
+</tyle>
 </head>
 <body>
 <h1>DSH 远程控制面板</h1>
-<div class="row">
+<div cla="row">
   <input id="key" placeholder="ADMIN_KEY">
   <button onclick="saveKey()">保存 Key</button>
   <button onclick="loadDevices()">刷新设备</button>
@@ -33,7 +33,7 @@
 <div id="status"></div>
 <div id="devices"></div>
 
-<script>
+<cript>
 const API = 'https://api.dsh.lelegame.dpdns.org';
 const DEFAULT_KEY = 'admin-c94e7b2f6a1d8530e7c2f9a4b6d13e80';
 let adminKey = localStorage.getItem('dsh_admin_key') || DEFAULT_KEY;
